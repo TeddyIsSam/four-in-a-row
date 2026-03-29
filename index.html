@@ -269,6 +269,8 @@
 
     function minimax(state, depth, alpha, beta, isMaximizing) {
       // Terminal states
+      // The player who just moved won. dropPiece already flipped currentPlayer,
+      // so isMaximizing now refers to the LOSING player — hence negative when maximizing.
       if (state.status === 'won') return isMaximizing ? -1000 - depth : 1000 + depth;
       if (state.status === 'draw' || depth === 0) return scoreBoard(state.board, state.cols);
 
@@ -299,6 +301,7 @@
       }
     }
 
+    // AI always plays as 'p2'. isMaximizing=true means it is p2's turn to maximize.
     function getAIMove(state) {
       const validCols = getValidCols(state.board, state.cols);
       if (validCols.length === 0) return null;
@@ -462,7 +465,6 @@
       aiThinking = false;
       showScreen('screen-game');
       render();
-      // maybeDoAIMove() added in Task 8
     }
 
     // --- Rendering ---
