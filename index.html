@@ -220,29 +220,6 @@
 
     // ===== AI =====
 
-    function scoreWindow(window) {
-      // Placeholder - will be implemented in Task 7
-      // Tests expect specific scoring behavior
-      const p1Count = window.filter(c => c === 'p1').length;
-      const p2Count = window.filter(c => c === 'p2').length;
-      const emptyCount = window.filter(c => c === null).length;
-
-      // If mixed players, score is 0
-      if (p1Count > 0 && p2Count > 0) return 0;
-
-      // All AI (p2)
-      if (p2Count === 4) return 1000;
-      if (p2Count === 3 && emptyCount === 1) return 10;
-      if (p2Count === 2 && emptyCount === 2) return 1;
-
-      // All human (p1)
-      if (p1Count === 4) return -1000;
-      if (p1Count === 3 && emptyCount === 1) return -10;
-      if (p1Count === 2 && emptyCount === 2) return -1;
-
-      return 0;
-    }
-
     // ===== TESTS =====
 
     function runTests() {
