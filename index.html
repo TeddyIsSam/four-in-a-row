@@ -142,11 +142,192 @@
   <script>
     // ===== STATE =====
 
+    function createInitialState(rows, cols, mode, difficulty) {
+      return {
+        board: Array.from({ length: rows }, () => Array(cols).fill(null)),
+        rows,
+        cols,
+        currentPlayer: 'p1',
+        mode,
+        difficulty,
+        status: 'playing',
+        winner: null,
+        winCells: [],
+        lastPlaced: null,
+      };
+    }
+
     // ===== LOGIC =====
+
+    function getValidCols(board, cols) {
+      return Array.from({ length: cols }, (_, i) => i).filter(c => board[0][c] === null);
+    }
+
+    function isDraw(board, cols) {
+      return getValidCols(board, cols).length === 0;
+    }
+
+    function checkWin(board, row, col) {
+      const player = board[row][col];
+      if (!player) return null;
+      const rows = board.length;
+      const cols = board[0].length;
+      const directions = [[0, 1], [1, 0], [1, 1], [1, -1]];
+
+      for (const [dr, dc] of directions) {
+        const cells = [[row, col]];
+        for (let i = 1; i < 4; i++) {
+          const r = row + dr * i, c = col + dc * i;
+          if (r < 0 || r >= rows || c < 0 || c >= cols || board[r][c] !== player) break;
+          cells.push([r, c]);
+        }
+        for (let i = 1; i < 4; i++) {
+          const r = row - dr * i, c = col - dc * i;
+          if (r < 0 || r >= rows || c < 0 || c >= cols || board[r][c] !== player) break;
+          cells.push([r, c]);
+        }
+        if (cells.length >= 4) return cells.map(([r, c]) => ({ row: r, col: c }));
+      }
+      return null;
+    }
+
+    function dropPiece(state, col) {
+      const validCols = getValidCols(state.board, state.cols);
+      if (!validCols.includes(col)) return state;
+
+      let row = -1;
+      for (let r = state.rows - 1; r >= 0; r--) {
+        if (state.board[r][col] === null) { row = r; break; }
+      }
+
+      const newBoard = state.board.map((r, ri) =>
+        ri === row ? r.map((v, ci) => ci === col ? state.currentPlayer : v) : [...r]
+      );
+
+      const winCells = checkWin(newBoard, row, col);
+      const draw = !winCells && isDraw(newBoard, state.cols);
+
+      return {
+        ...state,
+        board: newBoard,
+        currentPlayer: state.currentPlayer === 'p1' ? 'p2' : 'p1',
+        status: winCells ? 'won' : draw ? 'draw' : 'playing',
+        winner: winCells ? state.currentPlayer : null,
+        winCells: winCells || [],
+        lastPlaced: { row, col },
+      };
+    }
 
     // ===== AI =====
 
+    function scoreWindow(window) {
+      // Placeholder - will be implemented in Task 7
+      // Tests expect specific scoring behavior
+      const p1Count = window.filter(c => c === 'p1').length;
+      const p2Count = window.filter(c => c === 'p2').length;
+      const emptyCount = window.filter(c => c === null).length;
+
+      // If mixed players, score is 0
+      if (p1Count > 0 && p2Count > 0) return 0;
+
+      // All AI (p2)
+      if (p2Count === 4) return 1000;
+      if (p2Count === 3 && emptyCount === 1) return 10;
+      if (p2Count === 2 && emptyCount === 2) return 1;
+
+      // All human (p1)
+      if (p1Count === 4) return -1000;
+      if (p1Count === 3 && emptyCount === 1) return -10;
+      if (p1Count === 2 && emptyCount === 2) return -1;
+
+      return 0;
+    }
+
     // ===== TESTS =====
+
+    function runTests() {
+      let passed = 0, failed = 0;
+      function assert(desc, cond) {
+        if (cond) { console.log('✓', desc); passed++; }
+        else { console.error('✗', desc); failed++; }
+      }
+
+      // createInitialState
+      const s = createInitialState(6, 7, 'hvh', 'medium');
+      assert('board has 6 rows', s.board.length === 6);
+      assert('board has 7 cols', s.board[0].length === 7);
+      assert('all cells start null', s.board.flat().every(c => c === null));
+      assert('currentPlayer is p1', s.currentPlayer === 'p1');
+      assert('status is playing', s.status === 'playing');
+      assert('winner is null', s.winner === null);
+
+      // getValidCols
+      assert('all 7 cols valid on empty board', getValidCols(s.board, 7).length === 7);
+
+      // dropPiece
+      const s2 = dropPiece(s, 3);
+      assert('piece lands at bottom row (row 5)', s2.board[5][3] === 'p1');
+      assert('currentPlayer flips to p2', s2.currentPlayer === 'p2');
+      assert('status still playing', s2.status === 'playing');
+      assert('original board is NOT mutated', s.board[5][3] === null);
+      assert('lastPlaced set correctly', s2.lastPlaced.row === 5 && s2.lastPlaced.col === 3);
+
+      // dropPiece stacking
+      const s3 = dropPiece(s2, 3);
+      assert('second piece stacks at row 4', s3.board[4][3] === 'p2');
+
+      // dropPiece on full column returns same state
+      let sFullCol = s;
+      for (let i = 0; i < 6; i++) sFullCol = dropPiece(sFullCol, 0);
+      const sBefore = sFullCol;
+      const sAfter = dropPiece(sFullCol, 0);
+      assert('drop on full column returns unchanged state', sAfter === sBefore);
+
+      // checkWin — horizontal
+      const hBoard = s.board.map(r => [...r]);
+      hBoard[5][0] = hBoard[5][1] = hBoard[5][2] = hBoard[5][3] = 'p1';
+      const hWin = checkWin(hBoard, 5, 3);
+      assert('horizontal win detected', hWin !== null);
+      assert('horizontal win has 4 cells', hWin && hWin.length === 4);
+
+      // checkWin — 3 in a row is NOT a win
+      const nBoard = s.board.map(r => [...r]);
+      nBoard[5][0] = nBoard[5][1] = nBoard[5][2] = 'p1';
+      assert('3 in a row is not a win', checkWin(nBoard, 5, 2) === null);
+
+      // checkWin — vertical
+      const vBoard = s.board.map(r => [...r]);
+      vBoard[5][0] = vBoard[4][0] = vBoard[3][0] = vBoard[2][0] = 'p2';
+      assert('vertical win detected', checkWin(vBoard, 2, 0) !== null);
+
+      // checkWin — diagonal (top-left to bottom-right)
+      const dBoard = s.board.map(r => [...r]);
+      dBoard[5][0] = dBoard[4][1] = dBoard[3][2] = dBoard[2][3] = 'p1';
+      assert('diagonal \\ win detected', checkWin(dBoard, 5, 0) !== null);
+
+      // checkWin — anti-diagonal (top-right to bottom-left)
+      const aBoard = s.board.map(r => [...r]);
+      aBoard[5][3] = aBoard[4][2] = aBoard[3][1] = aBoard[2][0] = 'p1';
+      assert('diagonal / win detected', checkWin(aBoard, 5, 3) !== null);
+
+      // isDraw
+      const fullBoard = Array.from({ length: 2 }, (_, r) =>
+        Array.from({ length: 2 }, (_, c) => (r + c) % 2 === 0 ? 'p1' : 'p2')
+      );
+      assert('completely full 2x2 board is a draw', isDraw(fullBoard, 2));
+      assert('empty board is not a draw', !isDraw(s.board, 7));
+
+      // scoreWindow
+      assert('4 AI pieces scores 1000', scoreWindow(['p2','p2','p2','p2']) === 1000);
+      assert('4 human pieces scores -1000', scoreWindow(['p1','p1','p1','p1']) === -1000);
+      assert('3 AI + 1 empty scores 10', scoreWindow(['p2','p2','p2',null]) === 10);
+      assert('2 AI + 2 empty scores 1', scoreWindow(['p2','p2',null,null]) === 1);
+      assert('3 human + 1 empty scores -10', scoreWindow(['p1','p1','p1',null]) === -10);
+      assert('2 human + 2 empty scores -1', scoreWindow(['p1','p1',null,null]) === -1);
+      assert('mixed window scores 0', scoreWindow(['p1','p2',null,null]) === 0);
+
+      console.log(`\n${passed} passed, ${failed} failed`);
+    }
 
     // ===== UI =====
   </script>
