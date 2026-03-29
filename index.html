@@ -458,6 +458,20 @@
     function maybeDoAIMove() {
       // Filled in Task 8 — placeholder for now
     }
+
+    function showResult() {
+      const titleEl = document.getElementById('result-title');
+      if (gameState.status === 'draw') {
+        titleEl.textContent = "It's a Draw!";
+        titleEl.className = '';
+      } else {
+        const winner = gameState.winner;
+        const isAI = gameState.mode === 'hvai' && winner === 'p2';
+        titleEl.textContent = isAI ? 'AI Wins!' : `Player ${winner === 'p1' ? '1' : '2'} Wins!`;
+        titleEl.className = winner;
+      }
+      showScreen('screen-result');
+    }
   </script>
 </body>
 </html>
