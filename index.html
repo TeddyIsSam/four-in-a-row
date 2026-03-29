@@ -267,6 +267,64 @@
       return score;
     }
 
+    function minimax(state, depth, alpha, beta, isMaximizing) {
+      // Terminal states
+      if (state.status === 'won') return isMaximizing ? -1000 - depth : 1000 + depth;
+      if (state.status === 'draw' || depth === 0) return scoreBoard(state.board, state.cols);
+
+      const validCols = getValidCols(state.board, state.cols);
+      // Center-first ordering improves alpha-beta pruning
+      const ordered = [...validCols].sort((a, b) =>
+        Math.abs(a - Math.floor(state.cols / 2)) - Math.abs(b - Math.floor(state.cols / 2))
+      );
+
+      if (isMaximizing) {
+        let maxScore = -Infinity;
+        for (const col of ordered) {
+          const score = minimax(dropPiece(state, col), depth - 1, alpha, beta, false);
+          if (score > maxScore) maxScore = score;
+          if (score > alpha)    alpha    = score;
+          if (beta <= alpha)    break; // beta cut-off
+        }
+        return maxScore;
+      } else {
+        let minScore = Infinity;
+        for (const col of ordered) {
+          const score = minimax(dropPiece(state, col), depth - 1, alpha, beta, true);
+          if (score < minScore) minScore = score;
+          if (score < beta)     beta     = score;
+          if (beta <= alpha)    break; // alpha cut-off
+        }
+        return minScore;
+      }
+    }
+
+    function getAIMove(state) {
+      const validCols = getValidCols(state.board, state.cols);
+      if (validCols.length === 0) return null;
+
+      if (state.difficulty === 'easy') {
+        return validCols[Math.floor(Math.random() * validCols.length)];
+      }
+
+      const depth   = state.difficulty === 'medium' ? 4 : 7;
+      const ordered = [...validCols].sort((a, b) =>
+        Math.abs(a - Math.floor(state.cols / 2)) - Math.abs(b - Math.floor(state.cols / 2))
+      );
+
+      let bestCol   = ordered[0];
+      let bestScore = -Infinity;
+
+      for (const col of ordered) {
+        const newState = dropPiece(state, col);
+        if (newState.status === 'won') return col; // immediate win — take it
+        const score = minimax(newState, depth - 1, -Infinity, Infinity, false);
+        if (score > bestScore) { bestScore = score; bestCol = col; }
+      }
+
+      return bestCol;
+    }
+
     // ===== TESTS =====
 
     function runTests() {
@@ -503,7 +561,18 @@
     }
 
     function maybeDoAIMove() {
-      // Filled in Task 8 — placeholder for now
+      if (gameState.mode !== 'hvai')           return;
+      if (gameState.currentPlayer !== 'p2')    return;
+      if (gameState.status !== 'playing')      return;
+
+      aiThinking = true;
+      renderPlayerIndicator(); // shows "AI thinking..."
+
+      setTimeout(() => {
+        const col = getAIMove(gameState);
+        aiThinking = false;
+        if (col !== null) handleMove(col);
+      }, 400);
     }
 
     function showResult() {
