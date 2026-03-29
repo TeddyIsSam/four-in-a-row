@@ -415,6 +415,49 @@
         }
       }
     }
+
+    // --- Board interaction ---
+
+    const boardEl = document.getElementById('board');
+
+    boardEl.addEventListener('mousemove', e => {
+      const cell = e.target.closest('.cell');
+      const hoverCol = cell ? parseInt(cell.dataset.col) : -1;
+      boardEl.querySelectorAll('.cell').forEach(c => {
+        c.classList.toggle('col-hover', parseInt(c.dataset.col) === hoverCol);
+      });
+    });
+
+    boardEl.addEventListener('mouseleave', () => {
+      boardEl.querySelectorAll('.cell').forEach(c => c.classList.remove('col-hover'));
+    });
+
+    boardEl.addEventListener('click', e => {
+      if (gameState.status !== 'playing') return;
+      if (aiThinking) return;
+      if (gameState.mode === 'hvai' && gameState.currentPlayer === 'p2') return;
+      const cell = e.target.closest('.cell');
+      if (!cell) return;
+      handleMove(parseInt(cell.dataset.col));
+    });
+
+    function handleMove(col) {
+      const newState = dropPiece(gameState, col);
+      if (newState === gameState) return; // column full — ignore
+      gameState = newState;
+      render();
+
+      if (gameState.status !== 'playing') {
+        setTimeout(showResult, 800);
+        return;
+      }
+
+      maybeDoAIMove();
+    }
+
+    function maybeDoAIMove() {
+      // Filled in Task 8 — placeholder for now
+    }
   </script>
 </body>
 </html>
