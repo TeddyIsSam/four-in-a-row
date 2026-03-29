@@ -307,6 +307,57 @@
     }
 
     // ===== UI =====
+
+    let gameState = null;
+    let gameSettings = { rows: 6, cols: 7, mode: 'hvh', difficulty: 'medium' };
+    let aiThinking = false;
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    // --- Mode toggle ---
+    const modeToggle = document.getElementById('mode-toggle');
+    modeToggle.addEventListener('click', e => {
+      const btn = e.target.closest('.toggle-btn');
+      if (!btn) return;
+      modeToggle.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      gameSettings.mode = btn.dataset.mode;
+      document.getElementById('difficulty-group').classList.toggle('hidden', gameSettings.mode === 'hvh');
+    });
+
+    // --- Difficulty toggle ---
+    const diffToggle = document.getElementById('diff-toggle');
+    diffToggle.addEventListener('click', e => {
+      const btn = e.target.closest('.toggle-btn');
+      if (!btn) return;
+      diffToggle.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      gameSettings.difficulty = btn.dataset.diff;
+    });
+
+    // --- Start button ---
+    document.getElementById('btn-start').addEventListener('click', () => {
+      const rawCols = parseInt(document.getElementById('input-cols').value);
+      const rawRows = parseInt(document.getElementById('input-rows').value);
+      gameSettings.cols = Math.min(10, Math.max(5, isNaN(rawCols) ? 7 : rawCols));
+      gameSettings.rows = Math.min(8,  Math.max(4, isNaN(rawRows) ? 6 : rawRows));
+      startGame();
+    });
+
+    // --- Restart / Menu / Play Again ---
+    document.getElementById('btn-restart').addEventListener('click', () => showScreen('screen-start'));
+    document.getElementById('btn-menu').addEventListener('click', () => showScreen('screen-start'));
+    document.getElementById('btn-play-again').addEventListener('click', startGame);
+
+    function startGame() {
+      gameState = createInitialState(gameSettings.rows, gameSettings.cols, gameSettings.mode, gameSettings.difficulty);
+      aiThinking = false;
+      showScreen('screen-game');
+      // render() and maybeDoAIMove() added in next task
+    }
   </script>
 </body>
 </html>
